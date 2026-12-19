@@ -1,36 +1,38 @@
-$(document).ready(function (){
-    console.log('Subject Jquery');
+$(function () {
+    const form = $("#subjectForm");
+    if (!form.length) return;
 
-    $("#subject_register_btn").click(function (event){
+    const submit = $("#subject_register_btn");
+    let saving = false;
+
+    function feedback(message, ok) {
+        $("#acknowledge").stop(true, true).text(message).css("color", ok ? "green" : "red")
+            .show().delay(3000).fadeOut();
+    }
+
+    form.on("submit", function (event) {
         event.preventDefault();
-
-        const subject_id = $("#subject_id").val();
-        const stream_id = $("#stream_id").val();
-        const subject_name = $("#subject_name").val();
-        const csrfToken = $("input[name=csrfmiddlewaretoken]").val();
-
-        console.log(stream_id, "", subject_name);
+        if (saving) return;
+        saving = true;
+        submit.prop("disabled", true);
 
         $.ajax({
-            url: `/subject/add_subject/`,
-            method: 'POST',
+            url: "/subject/add_subject/",
+            method: "POST",
             data: {
-                stream_id: stream_id,
-                subject_name: subject_name,
-                csrfmiddlewaretoken: csrfToken
-            },
-            success: function(response){
-                $('#acknowledge').text(response.message)
-                                .css('color','green')
-                                .fadeIn().delay(2000).fadeOut();
-                $('#subjectList').html(response.subjects);
-            },
-            error: function(error){
-                const errorMessage = error.responseJSON?.message || 'An error occurred';
-                $('#acknowledge').text(errorMessage)
-                                .css('color','red')
-                                .fadeIn().delay(2000).fadeOut();
+                stream_id: form.find("#stream_id").val(),
+                subject_name: form.find("#subject_name").val(),
+                csrfmiddlewaretoken: form.find("input[name=csrfmiddlewaretoken]").val()
             }
+        }).done(function (response) {
+            form.find("#subject_name").val("");
+            $("#subjectList").html(response.subjects);
+            feedback(response.message, true);
+        }).fail(function (error) {
+            feedback(error.responseJSON?.message || "An error occurred", false);
+        }).always(function () {
+            saving = false;
+            submit.prop("disabled", false);
         });
     });
 });
