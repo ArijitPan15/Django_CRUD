@@ -1,87 +1,73 @@
-$(document).ready(function (){
-    console.log('We are using JQuery');
+$(function () {
+    const form = $("#btnRegister").closest("form");
+    if (!form.length) return;
 
-    $('#btnRegister').click(function (event){
+    function feedback(message, ok) {
+        $("#acknowledge").stop(true, true).text(message).css("color", ok ? "green" : "red")
+            .show().delay(3000).fadeOut();
+    }
+
+    function resetForm() {
+        form[0].reset();
+        $("#stream_id").val("");
+        $("#btnRegister").text("Add");
+    }
+
+    let saving = false;
+    form.on("submit", function (event) {
         event.preventDefault();
-        console.log('Button Click');
-
-        const stream_id = $('#stream_id').val();                // This field will get value when the user will click on the Edit button
-        const stream_name = $('#stream_name').val();
-        const stream_description = $('#stream_description').val();
-        const csrfmiddlewaretoken = $('input[name=csrfmiddlewaretoken]').val();
-
+        if (saving) return;
+        saving = true;
+        $("#btnRegister").prop("disabled", true);
+        const id = $("#stream_id").val();
         $.ajax({
-            url: stream_id ? `/stream/edit/${stream_id}/` : `/stream/add/`,
-            method: 'POST',
-            data: {
-                stream_id: stream_id,
-                stream_name: stream_name,
-                stream_description: stream_description,
-                csrfmiddlewaretoken: csrfmiddlewaretoken
-            },
-            success: function(response){
-                $("#stream_name").val("");
-                $("#stream_description").val("");
-                $('#btnRegister').text('Add');
-
-                $("#acknowledge").text(response.message)
-                    .css("color", "green")
-                    .fadeIn().delay(3000).fadeOut();
-
-                $("#streamList").html(response.streams)
-            },
-            error: function(error) {
-                const errorMsg = error.responseJSON?.message || "An error occur";
-                $("#acknowledge").text(errorMsg)
-                    .css("color", "red")
-                    .fadeIn().delay(2000).fadeOut();
-
-            }
+            url: id ? `/stream/edit/${encodeURIComponent(id)}/` : "/stream/add/",
+            method: "POST",
+            data: form.serialize()
+        }).done(function (response) {
+            resetForm();
+            $("#streamList").html(response.streams);
+            feedback(response.message, true);
+        }).fail(function (error) {
+            feedback(error.responseJSON?.message || "An error occurred", false);
+        }).always(function () {
+            saving = false;
+            $("#btnRegister").prop("disabled", false);
         });
-        
     });
 
-
-    $(document).on('click', '.edit-btn', function(event){
+    $(document).on("click", ".edit-btn", function (event) {
         event.preventDefault();
-        const stream_id = $(this).data('id');
-        const stream_name = $(this).data('name');
-        const stream_description = $(this).data('description');
-        
-        console.log(`Stream ID: ${stream_id} Stream Name: ${stream_name} Stream Description: ${stream_description}`);
-
-        $('#stream_id').val(stream_id);
-        $('#stream_name').val(stream_name);
-        $('#stream_description').val(stream_description);
-        $('#btnRegister').text('Update');
+        if (saving) return;
+        $("#stream_id").val($(this).attr("data-id"));
+        $("#stream_name").val($(this).attr("data-name"));
+        $("#stream_description").val($(this).attr("data-description"));
+        $("#btnRegister").text("Update");
+        $("#stream_name").trigger("focus");
     });
 
-    $(document).on('click', '.delete-btn', function(event){
+    $(document).on("click", ".delete-btn", function (event) {
         event.preventDefault();
-        const stream_id = $(this).data('id');
-        const csrfToken = $("input[name=csrfmiddlewaretoken]").val();
-
-        if(!confirm("Are you sure to delete this stream"))
-            return;
-
+        const button = $(this);
+        const id = button.attr("data-id");
+        if (saving || !window.confirm("Delete this stream and its associated subjects?")) return;
+        saving = true;
+        button.prop("disabled", true);
+        $("#btnRegister").prop("disabled", true);
         $.ajax({
-            url:`/stream/delete/${stream_id}`,
-            method:'POST',
-            data: {
-                csrfmiddlewaretoken: csrfToken
-            },
-            success: function(response){
-                $("#acknowledge").text(response.message)
-                    .css("color", "green")
-                    .fadeIn().delay(2000).fadeOut()
-                
-                $("#streamList").html(response.streams)
-            },
-            error: function(err) {
-                $("#acknowledge").text("Failed to delete the stream")
-                    .css("color", "green")
-                    .fadeIn().delay(2000).fadeOut()
-            }
+            url: `/stream/delete/${encodeURIComponent(id)}`,
+            method: "POST",
+            data: { csrfmiddlewaretoken: form.find("input[name=csrfmiddlewaretoken]").val() }
+        }).done(function (response) {
+            if ($("#stream_id").val() === id) resetForm();
+            $("#streamList").html(response.streams);
+            feedback(response.message, true);
+        }).fail(function (error) {
+            feedback(error.responseJSON?.message || "Failed to delete the stream", false);
+        }).always(function () {
+            saving = false;
+            button.prop("disabled", false);
+            $("#btnRegister").prop("disabled", false);
         });
     });
 });
