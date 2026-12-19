@@ -1,11 +1,8 @@
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
-
-# In Django there are two types of views. Function based View and Class based view
-# Function based View
-def home(request: HttpRequest):
-    if request.method == 'GET':
-        msg: str = 'Welcome to Home'
-        return render(request,"index.html", {'message': msg})
+from django.views.decorators.http import require_GET
 
 
+@require_GET
+def home(request: HttpRequest) -> HttpResponse:
+    return render(request, "index.html", {"message": "Welcome to Home"})
