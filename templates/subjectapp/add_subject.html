@@ -1,37 +1,32 @@
 {% extends 'index.html' %}
-{% load static %}
-
 {% block content %}
-<div class = "container">
-    <div class="text-center">Subject Register</div>
-
+<div class="container">
+    <h2 class="text-center">Subject Register</h2>
     <form method="post" id="subjectForm">
         {% csrf_token %}
-        <div class="form-group">
-            <select id="stream_id" name="stream" class="form-control">
+        <div class="mb-3">
+            <label for="stream_id" class="form-label">Stream</label>
+            <select id="stream_id" name="stream_id" class="form-control" required>
                 <option value="">Select Stream</option>
                 {% for stream in streams %}
-                    <option value="{{stream.id}}">{{stream.name}}</option>
+                    <option value="{{ stream.id }}">{{ stream.name }}</option>
                 {% endfor %}
             </select>
-        </div><br>
-        <div class="form-group">
-            <input type="hidden" id="subject_id" name="subject_id">
-            <label for="name">Name</label>
-            <input type="text" class="form-control" id="subject_name" name="subject_name" required> 
-        </div><br>
-        <button id="subject_register_btn" class="btn btn-success">Save</button>
+        </div>
+        <div class="mb-3">
+            <label for="subject_name" class="form-label">Subject name</label>
+            <input type="text" class="form-control" id="subject_name" name="subject_name" maxlength="100" required>
+        </div>
+        <button type="submit" id="subject_register_btn" class="btn btn-success">Save</button>
     </form>
     <hr>
-    <div id="acknowledge"></div>
-
+    <div id="acknowledge" role="status" aria-live="polite"></div>
     <h2>Subject List</h2>
-
     <table class="table table-bordered">
         <thead>
             <tr>
-                <td>Stream Name</td>
-                <td>Subject Name</td>
+                <th scope="col">Stream Name</th>
+                <th scope="col">Subject Name</th>
             </tr>
         </thead>
         <tbody id="subjectList">
