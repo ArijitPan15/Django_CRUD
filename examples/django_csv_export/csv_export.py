@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import csv
-from io import StringIO
 from collections.abc import Iterable, Mapping, Sequence
+from io import StringIO
 from typing import Any
 
 
@@ -36,17 +36,17 @@ def build_csv(
     """
     if not fieldnames:
         raise ValueError("fieldnames must contain at least one column")
-    if len(set(fieldnames)) != len(fieldnames):
-        raise ValueError("fieldnames must not contain duplicates")
     if any(not isinstance(name, str) or not name for name in fieldnames):
         raise ValueError("fieldnames must be non-empty strings")
+    if len(set(fieldnames)) != len(fieldnames):
+        raise ValueError("fieldnames must not contain duplicates")
 
     output = StringIO(newline="")
     writer = csv.DictWriter(
         output,
         fieldnames=list(fieldnames),
         extrasaction="raise",
-        lineterminator="\\r\\n",
+        lineterminator="\r\n",
     )
     writer.writeheader()
 
