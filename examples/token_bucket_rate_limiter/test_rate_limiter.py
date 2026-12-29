@@ -1,4 +1,5 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 from rate_limiter import TokenBucket
 
@@ -66,6 +67,18 @@ class TokenBucketTests(unittest.TestCase):
         self.bucket.try_acquire(2)
         self.clock.now -= 10
         self.assertEqual(self.bucket.available_tokens, 3)
+
+    def test_concurrent_requests_never_overdraw_bucket(self):
+        bucket = TokenBucket(10, 1)
+
+        def acquire_one(_):
+            return bucket.try_acquire()
+
+        with ThreadPoolExecutor(max_workers=32) as executor:
+            results = list(executor.map(acquire_one, range(500)))
+
+        self.assertEqual(sum(results), 10)
+        self.assertEqual(bucket.available_tokens, 0)
 
 
 if __name__ == "__main__":
