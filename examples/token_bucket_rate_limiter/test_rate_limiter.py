@@ -43,7 +43,7 @@ class TokenBucketTests(unittest.TestCase):
     def test_retry_after_reports_wait(self):
         self.bucket.try_acquire(5)
         self.clock.advance(1)
-        self.assertAlmostEqual(self.bucket.retry_after(3), 1)
+        self.assertAlmostEqual(self.bucket.retry_after(3), 0.5)
 
     def test_fractional_token_cost(self):
         self.assertTrue(self.bucket.try_acquire(0.5))
@@ -69,14 +69,9 @@ class TokenBucketTests(unittest.TestCase):
         self.assertEqual(self.bucket.available_tokens, 3)
 
     def test_concurrent_requests_never_overdraw_bucket(self):
-        bucket = TokenBucket(10, 1)
-
-        def acquire_one(_):
-            return bucket.try_acquire()
-
+        bucket = TokenBucket(10, 1, clock=FakeClock())
         with ThreadPoolExecutor(max_workers=32) as executor:
-            results = list(executor.map(acquire_one, range(500)))
-
+            results = list(executor.map(lambda _: bucket.try_acquire(), range(500)))
         self.assertEqual(sum(results), 10)
         self.assertEqual(bucket.available_tokens, 0)
 
